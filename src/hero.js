@@ -72,10 +72,8 @@ void main() {
 const STONE_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; in vec3 vPosV;
-uniform sampler2D uColor, uHeight, uWord;
+uniform sampler2D uColor, uHeight;
 uniform mat4 uView, uModel;
-uniform vec2 uRes;
-uniform float uWordOn, uShift, uWordStyle;
 uniform vec2 uSize, uTexel;
 uniform vec3 uLight;
 uniform float uDepth, uBias, uFade, uSide, uGlow, uSweep, uSpec, uExposure;
@@ -116,15 +114,6 @@ void main() {
   float ndv = max(dot(N, V), 0.0);
   float fr = pow(1.0 - ndv, 2.4);
   col += vec3(1.0, 0.56, 0.16) * fr * 0.5;
-  // слово позаду, видне крізь камінь і заломлене його формою
-  if (uWordOn > 0.0) {
-    vec2 suv = gl_FragCoord.xy / uRes + vec2(0.0, uShift);
-    vec2 off = N.xy * (0.025 + 0.05 * hC) * vec2(uRes.y / uRes.x, 1.0);
-    float wm = texture(uWord, suv - off).r;
-    float wsoft = texture(uWord, suv - off * 1.35).b;
-    if (uWordStyle < 0.5) col = mix(col, col * vec3(0.3, 0.17, 0.09), wm * 0.7 * uWordOn);
-    else col += (base * 0.9 + vec3(0.25, 0.12, 0.02)) * (wm * 0.55 + wsoft * 0.25) * uWordOn;
-  }
   // м'який край: на крутому боці камінь стає напівпрозорим, як справжній бурштин проти світла
   a *= mix(1.0, smoothstep(0.03, 0.3, ndv), smoothstep(0.7, 0.12, hC));
   if (uSide < 0.0) col *= 0.82;
@@ -155,26 +144,6 @@ void main() {
   float r2 = dot(vP, vP);
   float g = exp(-r2 * 4.2) * uIntensity;
   o = vec4(uColor * g, g * 0.42);
-}`;
-
-const WORD_VS = `#version 300 es
-in vec2 aPos;
-void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
-const WORD_FS = `#version 300 es
-precision highp float;
-uniform sampler2D uWord;
-uniform vec2 uRes, uLit;
-uniform float uFade, uShift, uBreath;
-out vec4 o;
-void main() {
-  vec2 uv = gl_FragCoord.xy / uRes + vec2(0.0, uShift);
-  vec3 w = texture(uWord, uv).rgb;
-  vec2 d = (gl_FragCoord.xy - uLit) / uRes.y;
-  float lit = exp(-dot(d, d) * 3.2);
-  float a = w.g * (0.12 + 0.6 * lit) + w.r * (0.025 + 0.09 * lit) + w.b * 0.16 * lit * uBreath;
-  a *= uFade;
-  vec3 c = mix(vec3(0.66, 0.36, 0.13), vec3(1.0, 0.68, 0.3), lit);
-  o = vec4(c * a, a);
 }`;
 
 const SNOW_VS = `#version 300 es
@@ -354,7 +323,6 @@ async function start() {
   const stoneProg = program(gl, STONE_VS, STONE_FS, 'aUv');
   const glowProg = program(gl, GLOW_VS, GLOW_FS, 'aPos');
   const snowProg = program(gl, SNOW_VS, SNOW_FS, 'aSeed');
-  const wordProg = program(gl, WORD_VS, WORD_FS, 'aPos');
 
   const stones = slots.map((slot, i) => {
     const img = imgs[i];
@@ -416,87 +384,6 @@ async function start() {
   gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
   gl.bindVertexArray(null);
 
-  /* ----- слово «БУРШТИН» позаду каменів (режим glass) ----- */
-  const wordMode = root.dataset.word || 'glass';
-  const wordStyle = new URLSearchParams(location.search).get('wstyle') === 'glow' ? 1 : 0;
-  const wordEl = hero.querySelector('.hero-word .w-base');
-  const useWord = wordMode === 'glass' && !!wordEl;
-  const wordTex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, wordTex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  let wordReady = false, wordTop0 = 0, wordShift = 0, wordTimer = 0;
-  const wc = document.createElement('canvas');
-  const wctx = wc.getContext('2d');
-  function buildWord() {
-    if (!useWord) return;
-    const wcs = getComputedStyle(wordEl);
-    const FONT_TEST = `${wcs.fontWeight} 64px ${wcs.fontFamily}`;
-    if (document.fonts && !document.fonts.check(FONT_TEST) && !buildWord.waited) {
-      buildWord.waited = true;
-      document.fonts.load(FONT_TEST).finally(buildWord);
-      return;
-    }
-    const r = wordEl.getBoundingClientRect();
-    if (!r.width) return;
-    const fs = parseFloat(wcs.fontSize);
-    const ls = parseFloat(wcs.letterSpacing) || 0;
-    const s = Math.min(window.devicePixelRatio || 1, 1.5);
-    wc.width = Math.round(W * s); wc.height = Math.round(H * s);
-    const T = wordEl.textContent.trim();
-    wctx.globalCompositeOperation = 'source-over';
-    wctx.filter = 'none';
-    wctx.fillStyle = '#000';
-    wctx.fillRect(0, 0, wc.width, wc.height);
-    wctx.font = `${wcs.fontWeight} ${fs * s}px ${wcs.fontFamily}`;
-    if ('letterSpacing' in wctx) wctx.letterSpacing = `${ls * s}px`;
-    wctx.textAlign = 'center';
-    wctx.textBaseline = 'alphabetic';
-    const m = wctx.measureText(T);
-    const cx = (r.left - heroRect.left + r.width / 2) * s;
-    const cy = (r.top - heroRect.top + r.height / 2) * s;
-    const y = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-    wctx.globalCompositeOperation = 'lighter';
-    // B: м'яке розмите світіння, R: заливка, G: контур
-    wctx.filter = `blur(${Math.round(fs * s * 0.07)}px)`;
-    wctx.fillStyle = '#0000ff';
-    wctx.fillText(T, cx, y);
-    wctx.filter = 'none';
-    wctx.fillStyle = '#ff0000';
-    wctx.fillText(T, cx, y);
-    // G: контур лише по зовнішньому краю літер (strokeText малює й внутрішні лінії шрифту)
-    const tc = buildWord.tc || (buildWord.tc = document.createElement('canvas'));
-    tc.width = wc.width; tc.height = wc.height;
-    const t = tc.getContext('2d');
-    t.font = wctx.font;
-    if ('letterSpacing' in t) t.letterSpacing = wctx.letterSpacing;
-    t.textAlign = 'center'; t.textBaseline = 'alphabetic';
-    t.fillStyle = '#fff';
-    const lw = Math.max(1.1 * s, fs * s * 0.0062);
-    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; t.fillText(T, cx + Math.cos(a) * lw, y + Math.sin(a) * lw); }
-    t.globalCompositeOperation = 'destination-out';
-    t.fillText(T, cx, y);
-    t.globalCompositeOperation = 'source-in';
-    t.fillStyle = '#00ff00';
-    t.fillRect(0, 0, tc.width, tc.height);
-    wctx.drawImage(tc, 0, 0);
-    gl.bindTexture(gl.TEXTURE_2D, wordTex);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, wc);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    wordTop0 = r.top - heroRect.top;
-    wordShift = 0;
-    wordReady = true;
-  }
-  function trackWord() {
-    if (!wordReady) return;
-    const r = wordEl.getBoundingClientRect();
-    wordShift = (r.top - heroRect.top - wordTop0) / Math.max(1, H);
-  }
-
   /* ----- розміри та розкладка ----- */
   const FOV = 30 * Math.PI / 180, CAMZ = 6, TAN = Math.tan(FOV / 2);
   let W = 1, H = 1, dpr = 1, maxDpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2);
@@ -526,7 +413,6 @@ async function start() {
         depth: hWorld * Math.min(1, s.asp) * (s.name === 'main' ? 0.4 : 0.3),
       };
     }
-    if (useWord) { clearTimeout(wordTimer); wordTimer = setTimeout(buildWord, wordReady ? 180 : 0); }
   }
   function resizeCanvas() {
     const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
@@ -537,7 +423,6 @@ async function start() {
   const ro = new ResizeObserver(() => measure());
   ro.observe(hero);
   window.addEventListener('resize', measure);
-  window.addEventListener('az:wordfit', () => { if (useWord) { clearTimeout(wordTimer); wordTimer = setTimeout(buildWord, 30); } });
   document.fonts && document.fonts.ready.then(measure);
 
   /* ----- взаємодія ----- */
@@ -660,7 +545,6 @@ async function start() {
     pointer.x = lerp(pointer.x, pointer.tx, 1 - Math.pow(0.002, dt));
     pointer.y = lerp(pointer.y, pointer.ty, 1 - Math.pow(0.002, dt));
     const scroll = clamp(-heroRect.top / Math.max(1, H), 0, 1.2);
-    if (scroll !== frame.lastScroll) { frame.lastScroll = scroll; trackWord(); }
 
     stones.forEach((s, i) => { if (time > 0.15 + i * 0.22) s.fade = Math.min(1, s.fade + dt / (reduceMotion ? 0.01 : 1.4)); });
 
@@ -688,24 +572,6 @@ async function start() {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
-    // слово позаду каменів
-    if (wordReady) {
-      const main = stones.find(s => s.name === 'main');
-      const L = main && main.layout;
-      const sx = canvas.width / W, sy = canvas.height / H;
-      const mx = L ? W / 2 + L.x / L.unit : W / 2, my = L ? H / 2 - (L.y + scroll * L.unit * H * 0.42) / L.unit : H / 2;
-      gl.useProgram(wordProg.p);
-      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, wordTex);
-      gl.uniform1i(wordProg.u.uWord, 2);
-      gl.uniform2f(wordProg.u.uRes, canvas.width, canvas.height);
-      gl.uniform2f(wordProg.u.uLit, (mx + pointer.x * W * 0.08) * sx, canvas.height - (my + pointer.y * H * 0.05) * sy);
-      gl.uniform1f(wordProg.u.uFade, smooth(clamp((time - 0.2) / 1.8, 0, 1)));
-      gl.uniform1f(wordProg.u.uShift, wordShift);
-      gl.uniform1f(wordProg.u.uBreath, reduceMotion ? 1 : 0.8 + 0.2 * Math.sin(time * 0.9));
-      gl.bindVertexArray(quad);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    }
-
     // камені: від дальніх до ближчих
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
@@ -716,12 +582,6 @@ async function start() {
     gl.uniformMatrix4fv(stoneProg.u.uView, false, view);
     const lx = -0.55 + pointer.x * 0.6, ly = 0.62 - pointer.y * 0.5;
     gl.uniform3f(stoneProg.u.uLight, lx, ly, 0.75);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, wordTex);
-    gl.uniform1i(stoneProg.u.uWord, 2);
-    gl.uniform2f(stoneProg.u.uRes, canvas.width, canvas.height);
-    gl.uniform1f(stoneProg.u.uWordOn, wordReady ? smooth(clamp((time - 0.2) / 1.8, 0, 1)) : 0);
-    gl.uniform1f(stoneProg.u.uShift, wordShift);
-    gl.uniform1f(stoneProg.u.uWordStyle, wordStyle);
     const order = [...stones].sort((a, b) => (a.layout ? a.layout.z : 0) - (b.layout ? b.layout.z : 0));
     for (const s of order) drawStone(s, time, scroll);
     gl.disable(gl.CULL_FACE);
@@ -756,7 +616,7 @@ async function start() {
   }
 
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); running = false; fail('context lost'); });
-  window.addEventListener('scroll', () => { heroRect = hero.getBoundingClientRect(); trackWord(); if (visible) kick(); }, { passive: true });
+  window.addEventListener('scroll', () => { heroRect = hero.getBoundingClientRect(); if (visible) kick(); }, { passive: true });
   kick();
 }
 

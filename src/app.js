@@ -125,30 +125,6 @@ function closeMenu() {
 menuBtn.addEventListener('click', () => (menuOpen ? closeMenu() : openMenu()));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuOpen) { closeMenu(); menuBtn.focus(); } });
 
-/* ---------------- велике слово на першому екрані: підгонка під ширину ---------------- */
-const heroWord = $('.hero-word');
-function fitWord() {
-  if (!heroWord) return;
-  const w = $('.w-base', heroWord);
-  heroWord.style.fontSize = '';
-  const base = parseFloat(getComputedStyle(heroWord).fontSize);
-  const cur = w.getBoundingClientRect().width;
-  if (!cur) return;
-  const wide = innerWidth >= 900;
-  let fs = base * (heroWord.clientWidth * (wide ? 0.97 : 0.96)) / cur;
-  const vis = heroWord.parentElement.clientHeight;
-  fs = Math.min(fs, vis * (wide ? 0.62 : 0.5));
-  heroWord.style.fontSize = fs.toFixed(1) + 'px';
-  window.dispatchEvent(new Event('az:wordfit'));
-}
-if (heroWord) {
-  const cs = getComputedStyle(heroWord);
-  const spec = `${cs.fontWeight} 100px ${cs.fontFamily}`;
-  (document.fonts ? document.fonts.load(spec, 'БУРШТИН').catch(() => {}) : Promise.resolve()).then(fitWord);
-  let ft = 0;
-  window.addEventListener('resize', () => { clearTimeout(ft); ft = setTimeout(fitWord, 120); });
-}
-
 /* ---------------- контакти, рік, відлік ---------------- */
 $$('[data-phone]').forEach(el => { el.textContent = AZ.contacts.phone; });
 $$('[data-phone-link]').forEach(el => { el.href = AZ.contacts.phoneHref; });
@@ -345,8 +321,6 @@ function syncControls() {
 }
 function writeURL() {
   const q = new URLSearchParams();
-  const keep = new URLSearchParams(location.search);
-  for (const k of ['word', 'wstyle', 'font']) if (keep.get(k)) q.set(k, keep.get(k));
   if (state.sec) q.set('cat', state.sec);
   if (state.sub) q.set('sub', state.sub);
   if (state.price !== 'any') q.set('price', state.price);

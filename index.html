@@ -11,10 +11,9 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/word/word-oswald.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/style.css">
-  <script>(function (d) { d.classList.add('js'); var m = /[?&]word=(glass|ring|none|solid)\b/.exec(location.search); d.setAttribute('data-word', m ? m[1] : 'solid'); var f = /[?&]font=(oswald|alumni|yeseva|playfair|unbounded)\b/.exec(location.search); d.setAttribute('data-font', f ? f[1] : 'oswald'); })(document.documentElement);</script>
+  <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
   <!-- Фарби, які не перефарбує примусова темна тема телефона: фільтр бере лише форму елемента -->
@@ -111,11 +110,6 @@
           <span class="w w-base">БУРШТИН</span>
           <span class="w w-lit">БУРШТИН</span>
         </div>
-        <svg class="hero-ring" viewBox="0 0 200 200" aria-hidden="true">
-          <defs><path id="ring-path" d="M100,100 m-86,0 a86,86 0 1,1 172,0 a86,86 0 1,1 -172,0"/></defs>
-          <circle cx="100" cy="100" r="76" class="ring-line"/>
-          <text><textPath href="#ring-path" textLength="538" lengthAdjust="spacing">Натуральний бурштин · Карпати · Буковель · Натуральний бурштин · Карпати · Буковель ·</textPath></text>
-        </svg>
         <div class="hero-stage" aria-hidden="true">
           <div class="stone stone-inkl" data-stone="inkl"><img src="img/hero/inkl.webp" alt="" width="768" height="610"></div>
           <div class="stone stone-main" data-stone="main"><img src="img/hero/main.webp" alt="" width="550" height="1024"></div>

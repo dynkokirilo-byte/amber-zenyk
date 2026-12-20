@@ -299,12 +299,7 @@ ul { padding: 0; list-style: none; }
   line-height: .8; letter-spacing: -.035em;
   user-select: none;
 }
-.hero-word .w { grid-area: 1 / 1; white-space: nowrap; text-box: trim-both cap alphabetic; }
-/* шрифт великого слова: ?font=… (розмір підганяє скрипт під ширину екрана) */
-[data-font="oswald"] .hero-word { font-family: 'W Oswald', var(--f-display); font-weight: 700; letter-spacing: .005em; }
-[data-font="alumni"] .hero-word { font-family: 'W Alumni', var(--f-display); font-weight: 800; letter-spacing: .01em; }
-[data-font="yeseva"] .hero-word { font-family: 'W Yeseva', var(--f-display); font-weight: 400; letter-spacing: -.01em; }
-[data-font="playfair"] .hero-word { font-family: 'W Playfair', var(--f-display); font-weight: 900; letter-spacing: -.01em; }
+.hero-word .w { grid-area: 1 / 1; white-space: nowrap; }
 .w-base { color: #fff; filter: url(#pa-word); }
 .w-lit {
   color: #fff; filter: url(#pa-amber);
@@ -318,25 +313,6 @@ ul { padding: 0; list-style: none; }
 }
 @keyframes breathe { 0%, 100% { opacity: .42; } 50% { opacity: .62; } }
 .w-edge { display: none; }
-
-/* варіанти слова за каменем: ?word=glass (типово) | ring | none | solid (старий варіант) */
-[data-word="glass"].gl-ready .hero-word { visibility: hidden; }
-@media (max-width: 899px) { [data-word="glass"] .hero-word { --word-y: 47%; font-size: clamp(54px, 16.4vw, 150px); } }
-[data-word="none"] .hero-word, [data-word="ring"] .hero-word { display: none; }
-.hero-ring { display: none; }
-[data-word="ring"] .hero-ring {
-  display: block; position: absolute; left: 50%; top: 56%; width: min(96vw, 70svh); aspect-ratio: 1;
-  translate: -50% -50%; overflow: visible;
-  animation: ringSpin 60s linear infinite;
-}
-.hero-ring text {
-  font-family: var(--f-text); font-weight: 700; font-size: 7.4px; letter-spacing: .32em; text-transform: uppercase;
-  fill: #fff; filter: url(#pa-amber); opacity: .62;
-}
-.hero-ring .ring-line { fill: none; stroke: #fff; stroke-width: .35; stroke-dasharray: 1 2.2; filter: url(#pa-amber); opacity: .35; }
-@keyframes ringSpin { to { rotate: 360deg; } }
-@media (min-width: 900px) { [data-word="ring"] .hero-ring { top: 46%; width: min(68vh, 46vw); } }
-@media (prefers-reduced-motion: reduce) { [data-word="ring"] .hero-ring { animation: none; } }
 .hero-stage { position: absolute; inset: 0; }
 .stone { position: absolute; transform: translate(-50%, -50%); }
 .stone img {
