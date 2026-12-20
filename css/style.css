@@ -313,6 +313,25 @@ ul { padding: 0; list-style: none; }
 }
 @keyframes breathe { 0%, 100% { opacity: .42; } 50% { opacity: .62; } }
 .w-edge { display: none; }
+
+/* варіанти слова за каменем: ?word=glass (типово) | ring | none | solid (старий варіант) */
+[data-word="glass"].gl-ready .hero-word { visibility: hidden; }
+@media (max-width: 899px) { [data-word="glass"] .hero-word { --word-y: 47%; font-size: clamp(54px, 16.4vw, 150px); } }
+[data-word="none"] .hero-word, [data-word="ring"] .hero-word { display: none; }
+.hero-ring { display: none; }
+[data-word="ring"] .hero-ring {
+  display: block; position: absolute; left: 50%; top: 56%; width: min(96vw, 70svh); aspect-ratio: 1;
+  translate: -50% -50%; overflow: visible;
+  animation: ringSpin 60s linear infinite;
+}
+.hero-ring text {
+  font-family: var(--f-text); font-weight: 700; font-size: 7.4px; letter-spacing: .32em; text-transform: uppercase;
+  fill: #fff; filter: url(#pa-amber); opacity: .62;
+}
+.hero-ring .ring-line { fill: none; stroke: #fff; stroke-width: .35; stroke-dasharray: 1 2.2; filter: url(#pa-amber); opacity: .35; }
+@keyframes ringSpin { to { rotate: 360deg; } }
+@media (min-width: 900px) { [data-word="ring"] .hero-ring { top: 46%; width: min(68vh, 46vw); } }
+@media (prefers-reduced-motion: reduce) { [data-word="ring"] .hero-ring { animation: none; } }
 .hero-stage { position: absolute; inset: 0; }
 .stone { position: absolute; transform: translate(-50%, -50%); }
 .stone img {

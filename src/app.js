@@ -321,6 +321,8 @@ function syncControls() {
 }
 function writeURL() {
   const q = new URLSearchParams();
+  const keep = new URLSearchParams(location.search);
+  for (const k of ['word', 'wstyle']) if (keep.get(k)) q.set(k, keep.get(k));
   if (state.sec) q.set('cat', state.sec);
   if (state.sub) q.set('sub', state.sub);
   if (state.price !== 'any') q.set('price', state.price);
