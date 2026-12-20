@@ -11,9 +11,10 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/word/word-oswald.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/style.css">
-  <script>(function (d) { d.classList.add('js'); var m = /[?&]word=(glass|ring|none|solid)\b/.exec(location.search); d.setAttribute('data-word', m ? m[1] : 'glass'); })(document.documentElement);</script>
+  <script>(function (d) { d.classList.add('js'); var m = /[?&]word=(glass|ring|none|solid)\b/.exec(location.search); d.setAttribute('data-word', m ? m[1] : 'solid'); var f = /[?&]font=(oswald|alumni|yeseva|playfair|unbounded)\b/.exec(location.search); d.setAttribute('data-font', f ? f[1] : 'oswald'); })(document.documentElement);</script>
 </head>
 <body>
   <!-- Фарби, які не перефарбує примусова темна тема телефона: фільтр бере лише форму елемента -->

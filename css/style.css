@@ -299,7 +299,12 @@ ul { padding: 0; list-style: none; }
   line-height: .8; letter-spacing: -.035em;
   user-select: none;
 }
-.hero-word .w { grid-area: 1 / 1; white-space: nowrap; }
+.hero-word .w { grid-area: 1 / 1; white-space: nowrap; text-box: trim-both cap alphabetic; }
+/* шрифт великого слова: ?font=… (розмір підганяє скрипт під ширину екрана) */
+[data-font="oswald"] .hero-word { font-family: 'W Oswald', var(--f-display); font-weight: 700; letter-spacing: .005em; }
+[data-font="alumni"] .hero-word { font-family: 'W Alumni', var(--f-display); font-weight: 800; letter-spacing: .01em; }
+[data-font="yeseva"] .hero-word { font-family: 'W Yeseva', var(--f-display); font-weight: 400; letter-spacing: -.01em; }
+[data-font="playfair"] .hero-word { font-family: 'W Playfair', var(--f-display); font-weight: 900; letter-spacing: -.01em; }
 .w-base { color: #fff; filter: url(#pa-word); }
 .w-lit {
   color: #fff; filter: url(#pa-amber);

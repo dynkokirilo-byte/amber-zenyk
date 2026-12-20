@@ -433,7 +433,8 @@ async function start() {
   const wctx = wc.getContext('2d');
   function buildWord() {
     if (!useWord) return;
-    const FONT_TEST = '800 64px Unbounded';
+    const wcs = getComputedStyle(wordEl);
+    const FONT_TEST = `${wcs.fontWeight} 64px ${wcs.fontFamily}`;
     if (document.fonts && !document.fonts.check(FONT_TEST) && !buildWord.waited) {
       buildWord.waited = true;
       document.fonts.load(FONT_TEST).finally(buildWord);
@@ -441,7 +442,8 @@ async function start() {
     }
     const r = wordEl.getBoundingClientRect();
     if (!r.width) return;
-    const fs = parseFloat(getComputedStyle(wordEl).fontSize);
+    const fs = parseFloat(wcs.fontSize);
+    const ls = parseFloat(wcs.letterSpacing) || 0;
     const s = Math.min(window.devicePixelRatio || 1, 1.5);
     wc.width = Math.round(W * s); wc.height = Math.round(H * s);
     const T = wordEl.textContent.trim();
@@ -449,8 +451,8 @@ async function start() {
     wctx.filter = 'none';
     wctx.fillStyle = '#000';
     wctx.fillRect(0, 0, wc.width, wc.height);
-    wctx.font = `800 ${fs * s}px Unbounded, sans-serif`;
-    if ('letterSpacing' in wctx) wctx.letterSpacing = `${-0.035 * fs * s}px`;
+    wctx.font = `${wcs.fontWeight} ${fs * s}px ${wcs.fontFamily}`;
+    if ('letterSpacing' in wctx) wctx.letterSpacing = `${ls * s}px`;
     wctx.textAlign = 'center';
     wctx.textBaseline = 'alphabetic';
     const m = wctx.measureText(T);
@@ -535,6 +537,7 @@ async function start() {
   const ro = new ResizeObserver(() => measure());
   ro.observe(hero);
   window.addEventListener('resize', measure);
+  window.addEventListener('az:wordfit', () => { if (useWord) { clearTimeout(wordTimer); wordTimer = setTimeout(buildWord, 30); } });
   document.fonts && document.fonts.ready.then(measure);
 
   /* ----- взаємодія ----- */
