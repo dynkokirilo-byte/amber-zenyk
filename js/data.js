@@ -8,8 +8,8 @@ window.AZ = {
   USD_RATE: 42,
 
   contacts: {
-    phone: '+380 97 128 49 62',
-    phoneHref: 'tel:+380971284962',
+    phone: '+380 98 211 22 33',
+    phoneHref: 'tel:+380982112233',
     instagram: 'https://www.instagram.com/zenyk_vin',
     tiktok: 'https://www.tiktok.com/@zenyk_vin',
     facebook: 'https://www.facebook.com/groups/1123554249016120/',
