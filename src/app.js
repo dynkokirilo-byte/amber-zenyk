@@ -444,6 +444,7 @@ function fillQV(p, dir = 0) {
   setView('studio', dir);
   const nav = qvList.length > 1;
   $('[data-qv-prev]').hidden = !nav; $('[data-qv-next]').hidden = !nav;
+  syncQVOrder();
 }
 function setView(v, dir = 0) {
   qvView = v;
@@ -518,7 +519,7 @@ qv.addEventListener('keydown', e => {
 })();
 window.addEventListener('popstate', () => {
   const m = location.hash.match(/^#p\/(.+)$/);
-  if (m && prodById[m[1]]) { if (!qv.open) openQV(m[1]); }
+  if (m && prodById[m[1]]) { if (!qv.open || (qvList[qvIndex] && qvList[qvIndex].id !== m[1])) openQV(m[1]); }
   else if (qv.open) { qvPushed = false; qv.close(); }
 });
 el.grid.addEventListener('click', e => {
@@ -526,6 +527,259 @@ el.grid.addEventListener('click', e => {
   e.preventDefault();
   openQV(c.dataset.id, filtered());
 });
+
+/* =========================================================
+   КОШИК І ОФОРМЛЕННЯ ЗАМОВЛЕННЯ
+   Замовлення йде на сервер бота (AZ.orderEndpoint), а той надсилає його в Telegram.
+   ========================================================= */
+const CART_KEY = 'az-cart-v1', BUYER_KEY = 'az-buyer-v1';
+const MAX_QTY = 20;
+const co = $('[data-co]');
+const c = {
+  form: $('[data-co-form]'), body: $('[data-co-body]'), items: $('[data-co-items]'), count: $('[data-co-count]'),
+  total: $('[data-co-total]'), alert: $('[data-co-alert]'), submit: $('[data-co-submit]'), np: $('[data-co-np]'),
+  pickup: $('[data-co-pickup]'), empty: $('[data-co-empty]'), done: $('[data-co-done]'), doneTitle: $('[data-co-done-title]'),
+  btn: $('[data-cart-open]'), badge: $('[data-cart-count]'), qvOrder: $('[data-qv-order]'),
+};
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* приватний режим */ } },
+};
+let cart = store.get(CART_KEY, [])
+  .filter(x => x && prodById[x.id])
+  .map(x => ({ id: x.id, qty: Math.min(MAX_QTY, Math.max(1, x.qty | 0)) }));
+const cartQty = () => cart.reduce((n, x) => n + x.qty, 0);
+const inCart = id => cart.some(x => x.id === id);
+
+function saveCart() { store.set(CART_KEY, cart); syncCartBtn(); }
+function syncCartBtn() {
+  const n = cartQty();
+  c.badge.hidden = !n;
+  c.badge.firstElementChild.textContent = n > 99 ? '99+' : n;
+  c.btn.setAttribute('aria-label', n ? `Кошик: ${items(n)}` : 'Кошик порожній');
+}
+function syncQVOrder() {
+  const p = qvList[qvIndex];
+  if (!p || !c.qvOrder) return;
+  c.qvOrder.querySelector('span').textContent = inCart(p.id) ? 'У кошику · оформити' : 'Замовити';
+}
+function addToCart(id) {
+  if (!inCart(id)) cart.push({ id, qty: 1 });
+  saveCart();
+  if (!reduce) { c.btn.classList.remove('bump'); void c.btn.offsetWidth; c.btn.classList.add('bump'); }
+}
+
+function cartTotals() {
+  let sum = 0, ask = 0, from = false;
+  for (const x of cart) {
+    const p = prodById[x.id], v = uah(p);
+    if (v == null) { ask += 1; continue; }
+    sum += v * x.qty;
+    if (p.from) from = true;
+  }
+  return { sum, ask, from };
+}
+function itemPrice(p, qty) {
+  if (p.price == null) return '<p class="co-price ask">Ціна за запитом</p>';
+  const one = p.currency === 'USD' ? `${fmt(p.price * qty)}${NB}$` : `${fmt(p.price * qty)}${NB}₴`;
+  const approx = p.currency === 'USD' ? `<small>≈${NB}${fmt(uah(p) * qty)}${NB}₴</small>` : '';
+  return `<p class="co-price">${p.from ? `від${NB}` : ''}${one}${approx}</p>`;
+}
+function renderCart() {
+  const n = cartQty();
+  c.count.textContent = n ? `· ${n}` : '';
+  c.items.innerHTML = cart.map(x => {
+    const p = prodById[x.id];
+    return `<li class="co-item" data-id="${p.id}">
+      <img class="co-thumb${p.art ? ' is-art' : ''}" src="${img(p.id, 's')}" alt="" loading="lazy">
+      <p class="co-name"><a href="#p/${p.id}" data-co-view>${esc(p.name)}</a></p>
+      ${itemPrice(p, x.qty)}
+      <div class="co-qty" role="group" aria-label="Кількість: ${esc(p.name)}">
+        <button type="button" data-q="-1" aria-label="${x.qty > 1 ? 'Менше' : 'Прибрати з кошика'}">${icon(x.qty > 1 ? 'minus' : 'x')}</button>
+        <output aria-live="polite">${x.qty}</output>
+        <button type="button" data-q="1" aria-label="Більше"${x.qty >= MAX_QTY ? ' disabled' : ''}>${icon('plus')}</button>
+      </div>
+    </li>`;
+  }).join('');
+  const t = cartTotals();
+  let total;
+  if (t.sum > 0) total = `${t.from ? `від${NB}` : ''}${fmt(t.sum)}${NB}₴${t.ask ? `<small>+ ${t.ask}${NB}${plural(t.ask, 'виріб', 'вироби', 'виробів')} з ціною за запитом</small>` : ''}`;
+  else total = '<small>Ціну уточнить менеджер</small>';
+  c.total.innerHTML = total;
+  const empty = !cart.length;
+  c.form.hidden = empty || !c.done.hidden;
+  c.empty.hidden = !empty || !c.done.hidden;
+}
+c.items.addEventListener('click', e => {
+  const li = e.target.closest('.co-item'); if (!li) return;
+  const view = e.target.closest('[data-co-view]');
+  if (view) { e.preventDefault(); closeCart(); setTimeout(() => openQV(li.dataset.id, ordered), 380); return; }
+  const b = e.target.closest('[data-q]'); if (!b) return;
+  const x = cart.find(y => y.id === li.dataset.id); if (!x) return;
+  x.qty += Number(b.dataset.q);
+  if (x.qty < 1) cart = cart.filter(y => y !== x);
+  x.qty = Math.min(MAX_QTY, x.qty);
+  saveCart();
+  renderCart();
+  const again = c.items.querySelector(`[data-id="${li.dataset.id}"] [data-q="${b.dataset.q}"]`);
+  if (again) again.focus({ preventScroll: true });
+});
+
+/* відкриття й закриття (кнопка «Назад» на телефоні закриває панель) */
+let coPushed = false;
+function showCart({ fresh = true } = {}) {
+  if (fresh) { c.done.hidden = true; }
+  hideAlert();
+  renderCart();
+  if (!co.open) {
+    co.showModal();
+    $('.co-in', co).focus({ preventScroll: true });
+    lenis && lenis.stop();
+    document.body.style.overflow = 'hidden';
+    c.body.scrollTop = 0;
+  }
+  if (!coPushed) { history.pushState({ co: true }, '', location.pathname + location.search + '#cart'); coPushed = true; }
+}
+function openCart() {
+  if (qv.open) {
+    const waitBack = qvPushed && location.hash.startsWith('#p/');
+    // Товар, відкритий прямим посиланням, прибираємо з адреси одразу: подія close у діалогу приходить пізніше,
+    // і без цього «Назад» із кошика знову відкривав би той самий товар.
+    if (!waitBack && location.hash.startsWith('#p/')) history.replaceState(null, '', location.pathname + location.search);
+    closeQV();
+    if (waitBack) {
+      let done = false;
+      const go = () => { if (done) return; done = true; window.removeEventListener('popstate', go); setTimeout(showCart, 0); };
+      window.addEventListener('popstate', go);
+      setTimeout(go, 450);
+      return;
+    }
+  }
+  showCart();
+}
+function closeCart() { if (co.open) co.close(); }
+co.addEventListener('close', () => {
+  document.body.style.overflow = '';
+  lenis && lenis.start();
+  if (coPushed) { coPushed = false; if (location.hash === '#cart') history.back(); }
+  if (!c.done.hidden && !cart.length) c.done.hidden = true;
+});
+co.addEventListener('click', e => { if (e.target === co) closeCart(); });
+window.addEventListener('popstate', () => { if (co.open && location.hash !== '#cart') { coPushed = false; co.close(); } });
+if (location.hash === '#cart') history.replaceState(null, '', location.pathname + location.search);
+$('[data-co-close]').addEventListener('click', closeCart);
+$('[data-co-more]').addEventListener('click', closeCart);
+$$('[data-co-shop]').forEach(b => b.addEventListener('click', () => {
+  closeCart();
+  setTimeout(() => scrollToEl($('#catalog')), 120);
+}));
+c.btn.addEventListener('click', () => openCart());
+c.qvOrder.addEventListener('click', () => {
+  const p = qvList[qvIndex]; if (!p) return;
+  addToCart(p.id);
+  openCart();
+});
+
+/* форма */
+const F = c.form.elements;
+function syncDelivery() {
+  const np = F.delivery.value !== 'pickup';
+  c.np.hidden = !np;
+  c.pickup.hidden = np;
+  $$('.seg-opt', c.form).forEach(l => l.classList.toggle('is-on', l.querySelector('input').checked));
+}
+$$('input[name="delivery"]', c.form).forEach(r => r.addEventListener('change', () => { syncDelivery(); clearErr('city'); clearErr('branch'); }));
+(function restoreBuyer() {
+  const b = store.get(BUYER_KEY, {});
+  ['name', 'phone', 'city', 'branch'].forEach(k => { if (typeof b[k] === 'string') F[k].value = b[k]; });
+  if (b.delivery === 'pickup') F.delivery.value = 'pickup';
+  syncDelivery();
+})();
+
+function fieldEl(k) { return $(`[data-fld="${k}"]`, c.form); }
+function setErr(k, msg) { const f = fieldEl(k); f.classList.add('bad'); $('.fld-err', f).textContent = msg; F[k].setAttribute('aria-invalid', 'true'); }
+function clearErr(k) { const f = fieldEl(k); if (!f) return; f.classList.remove('bad'); $('.fld-err', f).textContent = ''; F[k].removeAttribute('aria-invalid'); }
+['name', 'phone', 'city', 'branch'].forEach(k => F[k].addEventListener('input', () => clearErr(k)));
+function showAlert(html) { c.alert.innerHTML = html; c.alert.hidden = false; }
+function hideAlert() { c.alert.hidden = true; c.alert.textContent = ''; }
+
+function readForm() {
+  return {
+    name: F.name.value.trim(), phone: F.phone.value.trim(), delivery: F.delivery.value === 'pickup' ? 'pickup' : 'np',
+    city: F.city.value.trim(), branch: F.branch.value.trim(), comment: F.comment.value.trim(), website: F.website.value,
+  };
+}
+function checkForm(d) {
+  const errs = [];
+  if (d.name.length < 2) errs.push(['name', 'Як до вас звертатися?']);
+  const digits = d.phone.replace(/\D/g, '');
+  if (digits.length < 10 || digits.length > 15) errs.push(['phone', 'Перевірте номер: потрібно 10 цифр, наприклад 098 123 45 67']);
+  if (d.delivery === 'np') {
+    if (d.city.length < 2) errs.push(['city', 'Вкажіть місто']);
+    if (!d.branch) errs.push(['branch', 'Вкажіть відділення']);
+  }
+  return errs;
+}
+const phoneLink = () => `<a href="${AZ.contacts.phoneHref}">${esc(AZ.contacts.phone)}</a>`;
+let sending = false;
+c.form.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (sending || !cart.length) return;
+  hideAlert();
+  const d = readForm();
+  ['name', 'phone', 'city', 'branch'].forEach(clearErr);
+  const errs = checkForm(d);
+  if (errs.length) {
+    errs.forEach(([k, m]) => setErr(k, m));
+    const f = F[errs[0][0]];
+    f.focus({ preventScroll: true });
+    f.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    return;
+  }
+  if (!AZ.orderEndpoint) { showToast('Тут замовлення надійде менеджеру в Telegram'); return; }
+
+  const payload = {
+    ...d,
+    items: cart.map(x => {
+      const p = prodById[x.id];
+      return { id: p.id, name: p.name, qty: x.qty, price: p.price, currency: p.currency || 'UAH', uah: uah(p), from: !!p.from };
+    }),
+  };
+  sending = true;
+  c.submit.classList.add('is-busy');
+  c.submit.querySelector('span').textContent = 'Надсилаємо…';
+  const ctrl = 'AbortController' in window ? new AbortController() : null;
+  const timer = setTimeout(() => ctrl && ctrl.abort(), 20000);
+  try {
+    const res = await fetch(AZ.orderEndpoint, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      const why = String(data.error || 'Не вдалося надіслати замовлення').replace(/[.!\s]+$/, '');
+      showAlert(`${esc(why)}. Спробуйте ще раз або зателефонуйте: ${phoneLink()}`);
+      return;
+    }
+    store.set(BUYER_KEY, { name: d.name, phone: d.phone, delivery: d.delivery, city: d.city, branch: d.branch });
+    cart = [];
+    saveCart();
+    F.comment.value = '';
+    c.doneTitle.textContent = data.number ? `Замовлення №${data.number} прийнято` : 'Замовлення прийнято';
+    c.done.hidden = false;
+    c.form.hidden = true;
+    c.empty.hidden = true;
+    c.count.textContent = '';
+    if (qv.open) syncQVOrder();
+  } catch (err) {
+    showAlert(`Немає зв’язку з сервером. Перевірте інтернет і спробуйте ще раз або зателефонуйте: ${phoneLink()}`);
+  } finally {
+    clearTimeout(timer);
+    sending = false;
+    c.submit.classList.remove('is-busy');
+    c.submit.querySelector('span').textContent = 'Надіслати замовлення';
+  }
+});
+syncCartBtn();
 
 /* =========================================================
    ДЕКОР: гірлянда, гори, сніг
