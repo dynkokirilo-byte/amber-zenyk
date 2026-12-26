@@ -9,7 +9,7 @@ window.AZ = {
 
   // Куди сайт надсилає замовлення (бот у Telegram). Порожньо: кнопка «Надіслати» лише показує підказку.
   // Адресу видає сторінка /setup бота, наприклад 'https://amber-zenyk-bot.<ім'я>.workers.dev/order'.
-  orderEndpoint: '',
+  orderEndpoint: 'https://amber-zenyk-bot.amber-zenyk-bot.workers.dev/order',
 
   contacts: {
     phone: '+380 98 211 22 33',
