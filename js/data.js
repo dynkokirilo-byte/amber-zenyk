@@ -14,8 +14,8 @@ window.AZ = {
   contacts: {
     phone: '+380 98 211 22 33',
     phoneHref: 'tel:+380982112233',
-    instagram: 'https://www.instagram.com/zenyk_vin',
-    tiktok: 'https://www.tiktok.com/@zenyk_vin',
+    instagram: '', // старий zenyk_vin не відкривається; порожньо = кнопка схована. Чекаємо нове посилання
+    tiktok: 'https://www.tiktok.com/@amberzenyk',
     facebook: 'https://www.facebook.com/groups/1123554249016120/',
   },
 
