@@ -5,7 +5,10 @@
   "description": "Amber Zenyk — сайт-каталог виробів із натурального бурштину",
   "scripts": {
     "build": "esbuild src/app.js --bundle --minify --format=iife --target=es2019 --outfile=js/app.js && esbuild src/hero.js --bundle --minify --format=iife --target=es2019 --loader:.webp=dataurl --outfile=js/hero.js",
-    "watch": "esbuild src/app.js --bundle --format=iife --target=es2019 --outfile=js/app.js --watch"
+    "watch": "esbuild src/app.js --bundle --format=iife --target=es2019 --outfile=js/app.js --watch",
+    "site": "node cloudflare/build.mjs",
+    "deploy": "npm run site && npx wrangler@4.177.0 deploy",
+    "deploy:www": "npx wrangler@4.177.0 deploy -c cloudflare/www/wrangler.toml"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",

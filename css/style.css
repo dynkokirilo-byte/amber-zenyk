@@ -847,6 +847,20 @@ html.hdr-hidden .toolbar { top: 8px; }
 .big-phone span { filter: url(#pa-amberhi); }
 .big-phone .ic { width: .7em; height: .7em; stroke-width: 1.5; color: var(--text-2); transition: transform .45s var(--ease), color .3s; }
 .big-phone:hover .ic { transform: translate(4px, -4px); color: var(--text); }
+.shops { display: grid; gap: 12px; width: 100%; max-width: 860px; margin-top: 8px; }
+.shop {
+  display: flex; align-items: center; gap: 14px; padding: 18px 20px; text-align: left; text-decoration: none; color: var(--text);
+  border: 1px solid rgba(255, 210, 160, .16); border-radius: 22px; background: rgba(20, 13, 9, .72);
+  transition: border-color .25s, background .25s;
+}
+.shop:hover { border-color: rgba(255, 210, 160, .4); background: rgba(38, 25, 17, .8); }
+.shop .ic { width: 18px; height: 18px; flex: none; }
+.shop .shop-pin { width: 22px; height: 22px; }
+.shop-txt { display: grid; gap: 3px; flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; opacity: .95; }
+.shop-txt b { font-size: 17px; }
+.shop-txt span { opacity: .72; }
+.shop-go { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+@media (min-width: 760px) { .shops { grid-template-columns: 1fr 1fr; } }
 .socials { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
 .soc {
   display: inline-flex; align-items: center; gap: 9px;

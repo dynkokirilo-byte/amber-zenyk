@@ -1,0 +1,10 @@
+# Сайт amberzenyk.com.ua на Cloudflare (статичні файли з dist/).
+# Викласти:  npm run deploy
+name = "amber-zenyk-site"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "amberzenyk.com.ua", custom_domain = true }]
+
+[assets]
+directory = "./dist"
